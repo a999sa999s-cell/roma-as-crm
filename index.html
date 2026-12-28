@@ -1,39 +1,769 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0f172a">
-  <title>Roma-AS CRM</title>
-  <link rel="manifest" href="/roma-as-crm/manifest.json">
-  <link rel="icon" href="/roma-as-crm/icon.png">
-  <link rel="apple-touch-icon" href="/roma-as-crm/icon.png">
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #0f172a;
-    }
-    iframe {
-      display: block;
-      width: 100%;
-      height: 100%;
-      border: none;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>Roma-AS CRM</title>
+<link rel="manifest" href="/roma-as-crm/manifest.json">
+<link rel="icon" type="image/png" href="/roma-as-crm/icon.png">
+<link rel="apple-touch-icon" href="/roma-as-crm/icon.png">
+<style>
+  :root {
+    --bg:#0f172a; --card:#1a2338; --card2:#202b47; --text:#e8edf7; --muted:#8b96ad;
+    --accent:#22d3ee; --accent2:#06b6d4; --border:#2a3654; --danger:#f87171; --ok:#4ade80; --warn:#fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 12px; padding-bottom: 80px; }
+  .brand { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand-left { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #04232b; font-size: 15px; }
+  .brand h1 { font-size: 19px; margin: 0; }
+  .brand .tagline { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  .brand-right { display: flex; align-items: center; gap: 6px; }
+  .gear-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .net-badge { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 20px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+  .net-online { background: rgba(74, 222, 128, 0.14); color: var(--ok); border: 1px solid rgba(74, 222, 128, 0.35); }
+  .net-offline { background: rgba(251, 191, 36, 0.15); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); }
+  .net-syncing { background: rgba(34, 211, 238, 0.15); color: var(--accent); border: 1px solid rgba(34, 211, 238, 0.4); }
+
+  .sync-bar { display: none; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); font-size: 12px; color: #fde68a; }
+  .sync-bar button { background: var(--warn); color: #1e1b04; border: none; border-radius: 6px; padding: 4px 9px; font-size: 11.5px; font-weight: 700; }
+
+  .tabs { display: flex; gap: 5px; margin: 14px 0 12px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 4px; overflow-x: auto; }
+  .tab { flex: 1; text-align: center; padding: 8px 4px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: pointer; }
+  .tab.active { background: var(--accent); color: #04232b; }
+
+  .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--border); }
+  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .name-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .name { font-weight: 700; font-size: 16px; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip { font-size: 11px; background: var(--card2); border: 1px solid var(--border); color: var(--text); padding: 3px 8px; border-radius: 20px; }
+  .dates-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+  .dates { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .dates span b { color: var(--text); font-weight: 600; }
+  .contact-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .icon-btn { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; color: #fff; font-weight: 700; }
+  .btn-call { background: var(--ok); color: #04231a; }
+  .btn-wa { background: #25D366; }
+  .btn-tg { background: #229ED9; }
+  .btn-viber { background: #7360F9; }
+  .locker-badge { font-size: 12px; background: var(--card2); border: 1px solid var(--border); padding: 2px 9px; border-radius: 8px; color: var(--accent); font-weight: 700; white-space: nowrap; }
+  .price-tag { font-weight: 700; color: var(--accent); font-size: 15px; white-space: nowrap; }
+  .profit-tag { font-size: 11px; color: var(--ok); margin-top: 3px; }
+  .status { font-size: 11px; padding: 3px 9px; border-radius: 20px; background: #334155; color: #cbd5e1; }
+  .status.done { background: #14532d; color: #86efac; }
+  .status.progress { background: #713f12; color: #fde047; }
+  .status.issued { background: #1e293b; color: #94a3b8; }
+  .local-badge { font-size: 10px; color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.4); padding: 1px 6px; border-radius: 6px; margin-left: 6px; font-weight: 600; }
+
+  button { font: inherit; cursor: pointer; }
+  .fab { position: fixed; right: 18px; bottom: 18px; width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #04232b; border: none; font-size: 28px; font-weight: 700; box-shadow: 0 4px 14px rgba(34,211,238,.35); }
+
+  dialog { border: none; border-radius: 14px; padding: 0; width: 92%; max-width: 440px; background: var(--card); color: var(--text); max-height: 86vh; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  .form-pad { padding: 18px; max-height: 86vh; overflow-y: auto; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; background: var(--card2); color: var(--text); }
+
+  .service-item { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--border); }
+  .service-item input[type=checkbox] { width: auto; accent-color: var(--accent); flex-shrink: 0; }
+  .service-item .sname { flex: 1; font-size: 14px; }
+  .service-item .sinfo { text-align: right; white-space: nowrap; }
+  .service-item .sprice { color: var(--accent); font-weight: 600; font-size: 14px; }
+  .service-item .smat { color: var(--muted); font-size: 11px; }
+  .total-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-weight: 700; }
+  .total-row .val { color: var(--accent); font-size: 18px; }
+  .profit-row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .profit-row .val { color: var(--ok); font-weight: 700; }
+
+  .actions { display: flex; gap: 8px; margin-top: 16px; }
+  .btn { flex: 1; padding: 11px; border-radius: 8px; border: none; font-size: 15px; font-weight: 600; }
+  .btn-primary { background: var(--accent); color: #04232b; }
+  .btn-secondary { background: var(--border); color: var(--text); }
+  .btn-danger { background: #450a0a; color: var(--danger); }
+  .btn-restore { background: #052e1a; color: var(--ok); }
+
+  .search { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px; background: var(--card); color: var(--text); }
+  .empty { text-align: center; color: var(--muted); margin-top: 40px; }
+  .price-row { display: flex; justify-content: space-between; align-items: center; }
+  .price-row .pname { font-weight: 600; }
+  .price-row .pnums { text-align: right; }
+  .price-row .pmat { font-size: 11px; color: var(--muted); }
+
+  .filters { display: flex; gap: 8px; margin-bottom: 12px; }
+  .filters select { background: var(--card); }
+
+  .stat-card { background: linear-gradient(135deg, var(--card), var(--card2)); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .stat-label { font-size: 13px; color: var(--muted); }
+  .stat-value { font-size: 28px; font-weight: 800; color: var(--accent); margin-top: 4px; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .stat-sub b { color: var(--text); }
+</style>
 </head>
 <body>
-  <iframe 
-    src="https://script.google.com/macros/s/AKfycbxUic2ybkXSiHlDfM6ckLxlftO0mzRDwVcqv_MxaOXqBwU1WBiFJNLtM_SFLh-XqJ2lPw/exec" 
-    allow="clipboard-read; clipboard-write"
-  ></iframe>
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/roma-as-crm/sw.js');
+
+<div class="brand">
+  <div class="brand-left">
+    <div class="logo">RA</div>
+    <div><h1>Roma-AS</h1><div class="tagline">Комп'ютерний сервіс · Рівне</div></div>
+  </div>
+  <div class="brand-right">
+    <div id="netBadge" class="net-badge net-online">● Онлайн</div>
+    <button class="gear-btn" onclick="openSettings()" title="Налаштування URL">⚙️</button>
+  </div>
+</div>
+
+<div id="syncBar" class="sync-bar">
+  <span id="syncText">Є несинхронізовані зміни: 0</span>
+  <button onclick="flushQueue()">Синхронізувати</button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" id="tabActive" onclick="switchTab('active')">Активні</div>
+  <div class="tab" id="tabArchive" onclick="switchTab('archive')">Архів</div>
+  <div class="tab" id="tabEarnings" onclick="switchTab('earnings')">Заробіток</div>
+  <div class="tab" id="tabPrices" onclick="switchTab('prices')">Прайс</div>
+</div>
+
+<div id="search-wrap"><input class="search" id="search" placeholder="Пошук..."></div>
+<div id="list"></div>
+
+<button class="fab" id="fab" onclick="openForm()">+</button>
+
+<!-- Діалог налаштування посилання на Google Apps Script -->
+<dialog id="dlgSettings">
+  <div class="form-pad">
+    <h3>Підключення до Google Таблиці</h3>
+    <p style="font-size:13px; color:var(--muted); margin:6px 0 12px;">
+      Вставте посилання розгортання вебзастосунку Google Apps Script (вигляду <code>https://script.google.com/macros/s/.../exec</code>).
+    </p>
+    <label>URL вебзастосунку</label>
+    <input id="s_apiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="closeSettings()">Скасувати</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Зберегти</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Діалог клієнта -->
+<dialog id="dlg">
+  <div class="form-pad">
+    <h3 id="dlgTitle">Новий клієнт</h3>
+    <input type="hidden" id="f_id">
+    <label>Ім'я клієнта</label><input id="f_name">
+    <label>Телефон</label><input id="f_phone" type="tel" placeholder="067... або +380...">
+    <label>Пристрій</label><input id="f_device" placeholder="Напр. Ноутбук Lenovo">
+    <label>Номер лотка</label>
+    <select id="f_locker"><option value="">—</option></select>
+    <label>Гарантія</label>
+    <select id="f_warranty">
+      <option>Без гарантії</option><option>7 днів</option><option>14 днів</option>
+      <option>1 місяць</option><option>3 місяці</option><option>6 місяців</option><option>1 рік</option>
+    </select>
+
+    <label>Послуги (вибрати)</label>
+    <div id="serviceChecklist"></div>
+    <div class="total-row"><span>Разом клієнту</span><span class="val" id="computedTotal">0 грн</span></div>
+
+    <label>Додатково (опис)</label><textarea id="f_extra" rows="2"></textarea>
+    <label>Статус</label>
+    <select id="f_status">
+      <option>Прийнято</option><option>В роботі</option><option>Готово</option><option>Видано</option>
+    </select>
+    <label>Підсумкова ціна клієнту (можна змінити вручну)</label><input id="f_price" type="number" oninput="recalcProfit()">
+    <label>Вартість матеріалів (рахується автоматично, можна доправити)</label><input id="f_materials" type="number" oninput="recalcProfit()">
+    <div class="profit-row"><span>Чистий прибуток</span><span class="val" id="profitVal">0 грн</span></div>
+
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="closeForm()">Скасувати</button>
+      <button class="btn btn-primary" onclick="save()">Зберегти</button>
+    </div>
+    <button class="btn btn-restore" style="width:100%;margin-top:8px;display:none" id="restoreBtn" onclick="restore()">Повернути в активні</button>
+    <button class="btn btn-danger" style="width:100%;margin-top:8px;display:none" id="delBtn" onclick="remove()">Видалити назавжди</button>
+  </div>
+</dialog>
+
+<!-- Діалог прайсу -->
+<dialog id="dlgPrice">
+  <div class="form-pad">
+    <h3 id="priceDlgTitle">Нова послуга</h3>
+    <input type="hidden" id="p_id">
+    <label>Назва послуги</label><input id="p_name">
+    <label>Ціна клієнту, грн</label><input id="p_price" type="number">
+    <label>Вартість матеріалів, грн (собівартість)</label><input id="p_materials" type="number" placeholder="0">
+    <div class="actions">
+      <button class="btn btn-secondary" onclick="closePriceForm()">Скасувати</button>
+      <button class="btn btn-primary" onclick="savePrice()">Зберегти</button>
+    </div>
+    <button class="btn btn-danger" style="width:100%;margin-top:8px;display:none" id="delPriceBtn" onclick="removePrice()">Видалити</button>
+  </div>
+</dialog>
+
+<script>
+// ЗА БАЖАННЯМ ВПИШІТЬ СЮДИ ВАШЕ ПОСИЛАННЯ НА СКРИПТ У ЛАПКАХ (або вкажіть його прямо в додатку через іконку ⚙️)
+const DEFAULT_API_URL = 'ВАШЕ_ПОСИЛАННЯ_НА_СКРИПТ';
+
+const STORAGE_KEYS = {
+  apiUrl: 'roma_crm_api_url_v1',
+  clients: 'roma_crm_clients_v1',
+  archive: 'roma_crm_archive_v1',
+  prices: 'roma_crm_prices_v1',
+  queue: 'roma_crm_sync_queue_v1'
+};
+
+let clients = [], archive = [], priceList = [], syncQueue = [];
+let isSyncing = false;
+let currentTab = 'active';
+let archiveYear = 'all', archiveMonth = 'all';
+let earningsPeriod = 'day';
+let earningsDay = today();
+let earningsYear = new Date().getFullYear(), earningsMonth = new Date().getMonth();
+const MONTHS = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+
+function getApiUrl() {
+  const saved = localStorage.getItem(STORAGE_KEYS.apiUrl);
+  if (saved && saved.startsWith('http')) return saved;
+  if (DEFAULT_API_URL && DEFAULT_API_URL.startsWith('http')) return DEFAULT_API_URL;
+  return '';
+}
+
+function openSettings() {
+  document.getElementById('s_apiUrl').value = getApiUrl();
+  document.getElementById('dlgSettings').showModal();
+}
+function closeSettings() {
+  document.getElementById('dlgSettings').close();
+}
+function saveSettings() {
+  const val = document.getElementById('s_apiUrl').value.trim();
+  if (!val.startsWith('https://script.google.com/')) {
+    alert('Вкажіть коректне посилання, яке починається з https://script.google.com/');
+    return;
+  }
+  localStorage.setItem(STORAGE_KEYS.apiUrl, val);
+  closeSettings();
+  loadAllFromServer();
+}
+
+function today() { return new Date().toISOString().slice(0,10); }
+function esc(s) { return (s||'').toString().replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function num(v) { return Number(v) || 0; }
+function statusClass(s) {
+  if (s === 'Готово') return 'done';
+  if (s === 'В роботі') return 'progress';
+  if (s === 'Видано') return 'issued';
+  return '';
+}
+function serviceById(id) { return priceList.find(x=>x.id===id); }
+function serviceName(id) { const s = serviceById(id); return s ? s.name : id; }
+function profitOf(c) { return num(c.price) - num(c.materials); }
+
+// ===== Прямий запит до Google Apps Script API =====
+async function apiCall(payload) {
+  const url = getApiUrl();
+  if (!url) throw new Error('Не вказано URL скрипту');
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return await res.json();
+}
+
+// ===== Локальний кеш та черга синхронізації =====
+function saveLocalCache() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.clients, JSON.stringify(clients));
+    localStorage.setItem(STORAGE_KEYS.archive, JSON.stringify(archive));
+    localStorage.setItem(STORAGE_KEYS.prices, JSON.stringify(priceList));
+    localStorage.setItem(STORAGE_KEYS.queue, JSON.stringify(syncQueue));
+  } catch (e) {
+    console.warn('Помилка збереження кешу:', e);
+  }
+  updateNetworkUI();
+}
+
+function loadLocalCache() {
+  try {
+    const c = localStorage.getItem(STORAGE_KEYS.clients);
+    const a = localStorage.getItem(STORAGE_KEYS.archive);
+    const p = localStorage.getItem(STORAGE_KEYS.prices);
+    const q = localStorage.getItem(STORAGE_KEYS.queue);
+    if (c) clients = JSON.parse(c);
+    if (a) archive = JSON.parse(a);
+    if (p) priceList = JSON.parse(p);
+    if (q) syncQueue = JSON.parse(q);
+  } catch (e) {
+    console.warn('Помилка читання кешу:', e);
+  }
+  updateNetworkUI();
+}
+
+function updateNetworkUI() {
+  const badge = document.getElementById('netBadge');
+  const bar = document.getElementById('syncBar');
+  const txt = document.getElementById('syncText');
+  if (isSyncing) {
+    badge.className = 'net-badge net-syncing';
+    badge.textContent = '↻ Синхронізація...';
+  } else if (navigator.onLine) {
+    badge.className = 'net-badge net-online';
+    badge.textContent = '● Онлайн';
+  } else {
+    badge.className = 'net-badge net-offline';
+    badge.textContent = '○ Офлайн';
+  }
+
+  if (syncQueue.length > 0) {
+    bar.style.display = 'flex';
+    txt.textContent = navigator.onLine
+      ? 'Очікують відправки: ' + syncQueue.length
+      : 'Офлайн · в черзі змін: ' + syncQueue.length;
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+function enqueueAction(action, payload) {
+  syncQueue.push({
+    qid: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    action: action,
+    payload: payload,
+    ts: Date.now()
+  });
+  saveLocalCache();
+}
+
+async function flushQueue() {
+  if (isSyncing || !navigator.onLine || syncQueue.length === 0 || !getApiUrl()) return;
+  isSyncing = true;
+  updateNetworkUI();
+
+  try {
+    while (syncQueue.length > 0 && navigator.onLine) {
+      const item = syncQueue[0];
+      if (item.action === 'addClient') {
+        const res = await apiCall({ action: 'addClient', data: item.payload.data });
+        if (res && res.id && item.payload.tempId) {
+          syncQueue.forEach(q => {
+            if (q.payload && q.payload.id === item.payload.tempId) q.payload.id = res.id;
+          });
+        }
+      } else if (item.action === 'updateClient') {
+        await apiCall({ action: 'updateClient', id: item.payload.id, data: item.payload.data });
+      } else if (item.action === 'restoreClient') {
+        await apiCall({ action: 'restoreClient', id: item.payload.id });
+      } else if (item.action === 'deleteClient') {
+        await apiCall({ action: 'deleteClient', id: item.payload.id });
+      } else if (item.action === 'addPriceItem') {
+        const res = await apiCall({ action: 'addPriceItem', data: item.payload.data });
+        if (res && res.id && item.payload.tempId) {
+          syncQueue.forEach(q => {
+            if (q.payload && q.payload.id === item.payload.tempId) q.payload.id = res.id;
+          });
+        }
+      } else if (item.action === 'updatePriceItem') {
+        await apiCall({ action: 'updatePriceItem', id: item.payload.id, data: item.payload.data });
+      } else if (item.action === 'deletePriceItem') {
+        await apiCall({ action: 'deletePriceItem', id: item.payload.id });
+      }
+      syncQueue.shift();
+      saveLocalCache();
     }
-  </script>
+    isSyncing = false;
+    updateNetworkUI();
+    await loadAllFromServer();
+  } catch (err) {
+    console.warn('Синхронізацію призупинено:', err);
+    isSyncing = false;
+    updateNetworkUI();
+  }
+}
+
+window.addEventListener('online', () => { updateNetworkUI(); flushQueue(); });
+window.addEventListener('offline', () => { updateNetworkUI(); });
+
+// ===== Нормалізація телефонів та месенджери =====
+function normalizePhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.length === 9) d = '380' + d;
+  else if (d.length === 10 && d.startsWith('0')) d = '38' + d;
+  else if (d.length === 11 && d.startsWith('80')) d = '3' + d;
+  return d;
+}
+
+function displayPhone(raw) {
+  const s = String(raw || '').trim();
+  if (/^\d{9}$/.test(s)) return '0' + s;
+  return s;
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ['tabActive','tabArchive','tabEarnings','tabPrices'].forEach(t => document.getElementById(t).classList.remove('active'));
+  document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  document.getElementById('fab').style.display = (tab === 'active' || tab === 'prices') ? 'block' : 'none';
+  document.getElementById('search-wrap').style.display = (tab === 'earnings') ? 'none' : 'block';
+  render(document.getElementById('search').value);
+}
+
+function contactButtonsHtml(c) {
+  if (!c.phone) return '';
+  const intl = normalizePhone(c.phone);
+  if (!intl) return '';
+  const plusIntl = '+' + intl;
+  const viberUrl = 'viber://chat?number=' + encodeURIComponent(plusIntl);
+  return `<div class="contact-btns" onclick="event.stopPropagation()">
+    <a class="icon-btn btn-call" href="tel:${plusIntl}" title="Подзвонити">📞</a>
+    <a class="icon-btn btn-wa" href="https://api.whatsapp.com/send?phone=${intl}" target="_blank" rel="noopener" title="WhatsApp / Business">💬</a>
+    <a class="icon-btn btn-tg" href="https://t.me/${plusIntl}" target="_blank" rel="noopener" title="Telegram">✈️</a>
+    <a class="icon-btn btn-viber" href="${viberUrl}" title="Viber">V</a>
+  </div>`;
+}
+
+function datesHtml(c) {
+  const parts = [];
+  if (c.dateReceived) parts.push(`<span>Прийнято: <b>${esc(c.dateReceived)}</b></span>`);
+  if (c.dateDone) parts.push(`<span>Готово: <b>${esc(c.dateDone)}</b></span>`);
+  if (c.dateIssued) parts.push(`<span>Видано: <b>${esc(c.dateIssued)}</b></span>`);
+  const datesPart = parts.length ? `<div class="dates">${parts.join('')}</div>` : '<div></div>';
+  return `<div class="dates-row">${datesPart}${contactButtonsHtml(c)}</div>`;
+}
+function archiveYears() {
+  return [...new Set((archive||[]).map(c => (c.dateIssued||'').slice(0,4)).filter(Boolean))].sort((a,b)=>b-a);
+}
+
+function cardHtml(c) {
+  const isLocal = String(c.id || '').startsWith('local_') || c._unsynced;
+  return `
+    <div class="card" onclick="openForm('${c.id}')">
+      <div class="row">
+        <div style="flex:1">
+          <div class="name-row">
+            <div class="name">${esc(c.name)}${isLocal ? '<span class="local-badge">локально</span>' : ''}</div>
+            ${c.locker ? `<span class="locker-badge">№${esc(c.locker)}</span>` : ''}
+          </div>
+          <div class="meta">${esc(c.device)} · ${esc(displayPhone(c.phone))}</div>
+          <div class="chips">${(c.services||[]).map(id=>`<span class="chip">${esc(serviceName(id))}</span>`).join('')}</div>
+          ${datesHtml(c)}
+        </div>
+        <div style="text-align:right">
+          <span class="status ${statusClass(c.status)}">${esc(c.status)}</span>
+          <div class="price-tag" style="margin-top:6px">${c.price||0} грн</div>
+          ${currentTab==='archive' ? `<div class="profit-tag">прибуток ${profitOf(c)} грн</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function render(filter) {
+  const f = (filter||'').toLowerCase();
+  const listEl = document.getElementById('list');
+
+  if (currentTab === 'prices') {
+    const filtered = (priceList||[]).filter(p => !f || (p.name||'').toLowerCase().includes(f));
+    listEl.innerHTML = filtered.map(p => `
+      <div class="card" onclick="openPriceForm('${p.id}')">
+        <div class="price-row">
+          <span class="pname">${esc(p.name)}</span>
+          <div class="pnums"><div class="price-tag">${p.price} грн</div><div class="pmat">матеріали: ${p.materials||0} грн</div></div>
+        </div>
+      </div>`).join('') || '<p class="empty">Прайс порожній</p>';
+    return;
+  }
+
+  if (currentTab === 'earnings') { renderEarnings(); return; }
+
+  if (currentTab === 'archive') {
+    const years = archiveYears();
+    listEl.innerHTML = `
+      <div class="filters">
+        <select onchange="archiveYear=this.value; render(search.value)">
+          <option value="all" ${archiveYear==='all'?'selected':''}>Усі роки</option>
+          ${years.map(y => `<option value="${y}" ${archiveYear===y?'selected':''}>${y}</option>`).join('')}
+        </select>
+        <select onchange="archiveMonth=this.value; render(search.value)">
+          <option value="all" ${archiveMonth==='all'?'selected':''}>Усі місяці</option>
+          ${MONTHS.map((m,i) => `<option value="${i}" ${archiveMonth==String(i)?'selected':''}>${m}</option>`).join('')}
+        </select>
+      </div>
+      <div id="archiveCards"></div>`;
+    let filtered = (archive||[]).filter(c => !f || (c.name||'').toLowerCase().includes(f) || displayPhone(c.phone).toLowerCase().includes(f));
+    if (archiveYear !== 'all') filtered = filtered.filter(c => (c.dateIssued||'').slice(0,4) === archiveYear);
+    if (archiveMonth !== 'all') filtered = filtered.filter(c => String(Number((c.dateIssued||'').slice(5,7))-1) === archiveMonth);
+    document.getElementById('archiveCards').innerHTML = filtered.map(cardHtml).join('') || `<p class="empty">Нічого не знайдено за цей період</p>`;
+    return;
+  }
+
+  const filtered = (clients||[]).filter(c => !f || (c.name||'').toLowerCase().includes(f) || displayPhone(c.phone).toLowerCase().includes(f));
+  listEl.innerHTML = filtered.map(cardHtml).join('') || `<p class="empty">Активних заявок немає</p>`;
+}
+
+function periodItems() {
+  if (earningsPeriod === 'day') return (archive||[]).filter(c => c.dateIssued === earningsDay);
+  if (earningsPeriod === 'month') return (archive||[]).filter(c => {
+    const d = c.dateIssued || '';
+    return d.slice(0,4) === String(earningsYear) && Number(d.slice(5,7))-1 === Number(earningsMonth);
+  });
+  return (archive||[]).filter(c => (c.dateIssued||'').slice(0,4) === String(earningsYear));
+}
+function periodLabel() {
+  if (earningsPeriod === 'day') return earningsDay;
+  if (earningsPeriod === 'month') return MONTHS[earningsMonth] + ' ' + earningsYear;
+  return String(earningsYear);
+}
+function serviceBreakdown(items) {
+  const counts = {};
+  items.forEach(c => (c.services||[]).forEach(id => { counts[id] = (counts[id]||0) + 1; }));
+  return Object.entries(counts).map(([id, count]) => ({ name: serviceName(id), count })).sort((a,b) => b.count - a.count);
+}
+function renderEarnings() {
+  const years = archiveYears();
+  if (years.length && !years.includes(String(earningsYear))) earningsYear = years[0];
+  const items = periodItems();
+  const profit = items.reduce((s,c)=>s+profitOf(c),0);
+  const revenue = items.reduce((s,c)=>s+num(c.price),0);
+  const materials = items.reduce((s,c)=>s+num(c.materials),0);
+  const breakdown = serviceBreakdown(items);
+
+  let periodControl = '';
+  if (earningsPeriod === 'day') {
+    periodControl = `<input type="date" value="${earningsDay}" onchange="earningsDay=this.value; render()">`;
+  } else if (earningsPeriod === 'month') {
+    periodControl = `<select onchange="earningsYear=this.value; render()">${years.length ? years.map(y => `<option value="${y}" ${String(earningsYear)===y?'selected':''}>${y}</option>`).join('') : `<option>${earningsYear}</option>`}</select>
+      <select onchange="earningsMonth=this.value; render()">${MONTHS.map((m,i) => `<option value="${i}" ${Number(earningsMonth)===i?'selected':''}>${m}</option>`).join('')}</select>`;
+  } else {
+    periodControl = `<select onchange="earningsYear=this.value; render()">${years.length ? years.map(y => `<option value="${y}" ${String(earningsYear)===y?'selected':''}>${y}</option>`).join('') : `<option>${earningsYear}</option>`}</select>`;
+  }
+
+  document.getElementById('list').innerHTML = `
+    <div class="tabs" style="margin-bottom:12px">
+      <div class="tab ${earningsPeriod==='day'?'active':''}" onclick="earningsPeriod='day'; render()">День</div>
+      <div class="tab ${earningsPeriod==='month'?'active':''}" onclick="earningsPeriod='month'; render()">Місяць</div>
+      <div class="tab ${earningsPeriod==='year'?'active':''}" onclick="earningsPeriod='year'; render()">Рік</div>
+    </div>
+    <div class="filters">${periodControl}</div>
+    <div class="stat-card">
+      <div class="stat-label">${periodLabel()}</div>
+      <div class="stat-value">${profit} грн</div>
+      <div class="stat-sub"><span>Виручка: <b>${revenue} грн</b></span><span>Матеріали: <b>${materials} грн</b></span><span>Замовлень: <b>${items.length}</b></span></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700; margin-bottom:8px">Надані послуги за період</div>
+      ${breakdown.length ? breakdown.map(b => `<div class="price-row" style="padding:6px 0"><span class="pname">${esc(b.name)}</span><span class="price-tag">${b.count} раз.</span></div>`).join('') : '<p class="empty" style="margin:10px 0">Немає виданих замовлень за цей період</p>'}
+    </div>`;
+}
+
+function renderChecklist(selected) {
+  document.getElementById('serviceChecklist').innerHTML = priceList.map(s => `
+    <div class="service-item">
+      <input type="checkbox" value="${s.id}" ${selected.includes(s.id)?'checked':''} onchange="recalc()">
+      <span class="sname">${esc(s.name)}</span>
+      <span class="sinfo"><div class="sprice">${s.price} грн</div>${s.materials ? `<div class="smat">матеріали: ${s.materials} грн</div>` : ''}</span>
+    </div>`).join('');
+  recalc();
+}
+function recalc() {
+  const checked = [...document.querySelectorAll('#serviceChecklist input:checked')].map(c=>c.value);
+  let totalPrice = 0, totalMaterials = 0;
+  checked.forEach(id => { const s = serviceById(id); if (s) { totalPrice += num(s.price); totalMaterials += num(s.materials); } });
+  document.getElementById('computedTotal').textContent = totalPrice + ' грн';
+  document.getElementById('f_price').value = totalPrice;
+  document.getElementById('f_materials').value = totalMaterials;
+  recalcProfit();
+}
+function recalcProfit() {
+  const price = num(document.getElementById('f_price').value);
+  const materials = num(document.getElementById('f_materials').value);
+  document.getElementById('profitVal').textContent = (price - materials) + ' грн';
+}
+
+async function loadAllFromServer() {
+  if (!getApiUrl()) {
+    openSettings();
+    return;
+  }
+  if (!navigator.onLine) {
+    updateNetworkUI();
+    return;
+  }
+  if (syncQueue.length > 0) {
+    await flushQueue();
+    return;
+  }
+  try {
+    const res = await apiCall({ action: 'getAll' });
+    if (res && res.ok) {
+      clients = res.clients || [];
+      archive = res.archive || [];
+      priceList = res.priceList || [];
+      saveLocalCache();
+      render(document.getElementById('search').value);
+    }
+  } catch (err) {
+    console.warn('Робота з локального кешу:', err);
+    updateNetworkUI();
+  }
+}
+
+function loadAll() {
+  loadLocalCache();
+  render(document.getElementById('search').value);
+  loadAllFromServer();
+}
+
+function openForm(id) {
+  const fromArchive = currentTab === 'archive';
+  document.getElementById('dlgTitle').textContent = id ? 'Картка клієнта' : 'Новий клієнт';
+  document.getElementById('delBtn').style.display = id ? 'block' : 'none';
+  document.getElementById('restoreBtn').style.display = (id && fromArchive) ? 'block' : 'none';
+  const source = fromArchive ? archive : clients;
+  let selected = [];
+  if (id) {
+    const c = source.find(x => x.id === id);
+    f_id.value=c.id; f_name.value=c.name; f_phone.value=displayPhone(c.phone); f_device.value=c.device;
+    f_extra.value=c.extra||''; f_status.value=c.status; f_price.value=c.price; f_materials.value=c.materials||0;
+    f_locker.value=c.locker||''; f_warranty.value=c.warranty||'Без гарантії';
+    selected = c.services||[];
+  } else {
+    f_id.value=''; f_name.value=''; f_phone.value=''; f_device.value=''; f_extra.value=''; f_status.value='Прийнято'; f_price.value='0'; f_materials.value='0';
+    f_locker.value=''; f_warranty.value='Без гарантії';
+  }
+  f_status.disabled = fromArchive;
+  renderChecklist(selected);
+  recalcProfit();
+  document.getElementById('dlg').showModal();
+}
+function closeForm() { document.getElementById('dlg').close(); }
+
+function save() {
+  if (!f_name.value) { alert("Вкажіть ім'я клієнта"); return; }
+  const data = {
+    name: f_name.value, phone: f_phone.value.trim(), device: f_device.value,
+    locker: f_locker.value, warranty: f_warranty.value,
+    services: [...document.querySelectorAll('#serviceChecklist input:checked')].map(c=>c.value),
+    extra: f_extra.value, status: f_status.value, price: num(f_price.value), materials: num(f_materials.value)
+  };
+  const id = f_id.value;
+
+  if (id) {
+    const idx = clients.findIndex(x => x.id === id);
+    if (idx !== -1) {
+      const prev = clients[idx];
+      const updated = {
+        ...prev,
+        ...data,
+        dateDone: (data.status === 'Готово' && prev.status !== 'Готово') ? today() : prev.dateDone,
+        dateIssued: (data.status === 'Видано' && prev.status !== 'Видано') ? today() : prev.dateIssued,
+        _unsynced: true
+      };
+      if (data.status === 'Видано') {
+        archive.unshift(updated);
+        clients.splice(idx, 1);
+      } else {
+        clients[idx] = updated;
+      }
+    }
+    enqueueAction('updateClient', { id: id, data: data });
+  } else {
+    const tempId = 'local_' + Date.now();
+    const newClient = {
+      id: tempId,
+      dateReceived: today(),
+      dateDone: data.status === 'Готово' ? today() : '',
+      dateIssued: data.status === 'Видано' ? today() : '',
+      ...data,
+      _unsynced: true
+    };
+    if (data.status === 'Видано') {
+      archive.unshift(newClient);
+    } else {
+      clients.unshift(newClient);
+    }
+    enqueueAction('addClient', { tempId: tempId, data: data });
+  }
+
+  closeForm();
+  render(document.getElementById('search').value);
+  flushQueue();
+}
+
+function restore() {
+  const id = f_id.value;
+  const idx = archive.findIndex(x => x.id === id);
+  if (idx !== -1) {
+    const item = { ...archive[idx], status: 'Готово', _unsynced: true };
+    clients.unshift(item);
+    archive.splice(idx, 1);
+  }
+  enqueueAction('restoreClient', { id: id });
+  closeForm();
+  switchTab('active');
+  flushQueue();
+}
+
+function remove() {
+  if (!confirm('Видалити цього клієнта назавжди?')) return;
+  const id = f_id.value;
+  clients = clients.filter(x => x.id !== id);
+  archive = archive.filter(x => x.id !== id);
+  enqueueAction('deleteClient', { id: id });
+  closeForm();
+  render(document.getElementById('search').value);
+  flushQueue();
+}
+
+function openPriceForm(id) {
+  document.getElementById('priceDlgTitle').textContent = id ? 'Редагувати послугу' : 'Нова послуга';
+  document.getElementById('delPriceBtn').style.display = id ? 'block' : 'none';
+  if (id) { const p = priceList.find(x=>x.id===id); p_id.value=p.id; p_name.value=p.name; p_price.value=p.price; p_materials.value=p.materials||0; }
+  else { p_id.value=''; p_name.value=''; p_price.value=''; p_materials.value='0'; }
+  document.getElementById('dlgPrice').showModal();
+}
+function closePriceForm() { document.getElementById('dlgPrice').close(); }
+
+function savePrice() {
+  if (!p_name.value || !p_price.value) { alert('Заповніть назву і ціну'); return; }
+  const id = p_id.value;
+  const data = { name: p_name.value, price: num(p_price.value), materials: num(p_materials.value) };
+  if (id) {
+    const idx = priceList.findIndex(x => x.id === id);
+    if (idx !== -1) priceList[idx] = { id: id, ...data };
+    enqueueAction('updatePriceItem', { id: id, data: data });
+  } else {
+    const tempId = 'local_p_' + Date.now();
+    priceList.push({ id: tempId, ...data });
+    enqueueAction('addPriceItem', { tempId: tempId, data: data });
+  }
+  closePriceForm();
+  render(document.getElementById('search').value);
+  flushQueue();
+}
+
+function removePrice() {
+  if (!confirm('Видалити цю послугу з прайсу?')) return;
+  const id = p_id.value;
+  priceList = priceList.filter(x => x.id !== id);
+  enqueueAction('deletePriceItem', { id: id });
+  closePriceForm();
+  render(document.getElementById('search').value);
+  flushQueue();
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/roma-as-crm/sw.js');
+}
+
+document.getElementById('search').addEventListener('input', e => render(e.target.value));
+document.getElementById('f_locker').innerHTML = '<option value="">—</option>' +
+  Array.from({length:50},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+loadAll();
+</script>
 </body>
 </html>
