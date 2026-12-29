@@ -139,13 +139,13 @@
   <div class="form-pad">
     <h3>Підключення до Google Таблиці</h3>
     <p style="font-size:13px; color:var(--muted); margin:6px 0 12px;">
-      Вставте посилання розгортання вебзастосунку Google Apps Script (вигляду <code>https://script.google.com/macros/s/.../exec</code>).
+      Посилання на Google Apps Script уже вбудоване, але за потреби його можна оновити тут:
     </p>
     <label>URL вебзастосунку</label>
     <input id="s_apiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec">
     <div class="actions">
       <button class="btn btn-secondary" onclick="closeSettings()">Скасувати</button>
-      <button class="btn btn-primary" onclick="saveSettings()">Зберегти</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Зберегти та оновити</button>
     </div>
   </div>
 </dialog>
@@ -205,11 +205,10 @@
 </dialog>
 
 <script>
-// ЗА БАЖАННЯМ ВПИШІТЬ СЮДИ ВАШЕ ПОСИЛАННЯ НА СКРИПТ У ЛАПКАХ (або вкажіть його прямо в додатку через іконку ⚙️)
-const DEFAULT_API_URL = 'ВАШЕ_ПОСИЛАННЯ_НА_СКРИПТ';
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbz2VWrXjIY9ALvBAq3nmhE5FMb9mJiyY1uStTeMXelCw_l31toc0pnthbNM3u79F_ttag/exec';
 
 const STORAGE_KEYS = {
-  apiUrl: 'roma_crm_api_url_v1',
+  apiUrl: 'roma_crm_api_url_v2',
   clients: 'roma_crm_clients_v1',
   archive: 'roma_crm_archive_v1',
   prices: 'roma_crm_prices_v1',
@@ -228,8 +227,7 @@ const MONTHS = ['Січень','Лютий','Березень','Квітень',
 function getApiUrl() {
   const saved = localStorage.getItem(STORAGE_KEYS.apiUrl);
   if (saved && saved.startsWith('http')) return saved;
-  if (DEFAULT_API_URL && DEFAULT_API_URL.startsWith('http')) return DEFAULT_API_URL;
-  return '';
+  return DEFAULT_API_URL;
 }
 
 function openSettings() {
@@ -247,7 +245,7 @@ function saveSettings() {
   }
   localStorage.setItem(STORAGE_KEYS.apiUrl, val);
   closeSettings();
-  loadAllFromServer();
+  loadAllFromServer(true);
 }
 
 function today() { return new Date().toISOString().slice(0,10); }
@@ -263,17 +261,30 @@ function serviceById(id) { return priceList.find(x=>x.id===id); }
 function serviceName(id) { const s = serviceById(id); return s ? s.name : id; }
 function profitOf(c) { return num(c.price) - num(c.materials); }
 
-// ===== Прямий запит до Google Apps Script API =====
-async function apiCall(payload) {
+// ===== Прямий запит до Google Apps Script API (без CORS-помилок) =====
+async function apiGetAll() {
+  const base = getApiUrl();
+  const sep = base.includes('?') ? '&' : '?';
+  const url = base + sep + 'action=getAll&t=' + Date.now();
+  const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new Error('Сервер повернув HTML замість JSON. Перевірте, що у Apps Script вибрано доступ "Усі" (Anyone) та створено Нову версію.');
+  }
+}
+
+async function apiPost(payload) {
   const url = getApiUrl();
-  if (!url) throw new Error('Не вказано URL скрипту');
-  const res = await fetch(url, {
+  // Відправляємо як text/plain без кастомних заголовків, щоб браузер не робив OPTIONS preflight
+  await fetch(url, {
     method: 'POST',
+    mode: 'no-cors',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(payload)
   });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  return await res.json();
+  return { ok: true };
 }
 
 // ===== Локальний кеш та черга синхронізації =====
@@ -341,7 +352,7 @@ function enqueueAction(action, payload) {
 }
 
 async function flushQueue() {
-  if (isSyncing || !navigator.onLine || syncQueue.length === 0 || !getApiUrl()) return;
+  if (isSyncing || !navigator.onLine || syncQueue.length === 0) return;
   isSyncing = true;
   updateNetworkUI();
 
@@ -349,36 +360,27 @@ async function flushQueue() {
     while (syncQueue.length > 0 && navigator.onLine) {
       const item = syncQueue[0];
       if (item.action === 'addClient') {
-        const res = await apiCall({ action: 'addClient', data: item.payload.data });
-        if (res && res.id && item.payload.tempId) {
-          syncQueue.forEach(q => {
-            if (q.payload && q.payload.id === item.payload.tempId) q.payload.id = res.id;
-          });
-        }
+        await apiPost({ action: 'addClient', data: item.payload.data });
       } else if (item.action === 'updateClient') {
-        await apiCall({ action: 'updateClient', id: item.payload.id, data: item.payload.data });
+        await apiPost({ action: 'updateClient', id: item.payload.id, data: item.payload.data });
       } else if (item.action === 'restoreClient') {
-        await apiCall({ action: 'restoreClient', id: item.payload.id });
+        await apiPost({ action: 'restoreClient', id: item.payload.id });
       } else if (item.action === 'deleteClient') {
-        await apiCall({ action: 'deleteClient', id: item.payload.id });
+        await apiPost({ action: 'deleteClient', id: item.payload.id });
       } else if (item.action === 'addPriceItem') {
-        const res = await apiCall({ action: 'addPriceItem', data: item.payload.data });
-        if (res && res.id && item.payload.tempId) {
-          syncQueue.forEach(q => {
-            if (q.payload && q.payload.id === item.payload.tempId) q.payload.id = res.id;
-          });
-        }
+        await apiPost({ action: 'addPriceItem', data: item.payload.data });
       } else if (item.action === 'updatePriceItem') {
-        await apiCall({ action: 'updatePriceItem', id: item.payload.id, data: item.payload.data });
+        await apiPost({ action: 'updatePriceItem', id: item.payload.id, data: item.payload.data });
       } else if (item.action === 'deletePriceItem') {
-        await apiCall({ action: 'deletePriceItem', id: item.payload.id });
+        await apiPost({ action: 'deletePriceItem', id: item.payload.id });
       }
       syncQueue.shift();
       saveLocalCache();
     }
     isSyncing = false;
     updateNetworkUI();
-    await loadAllFromServer();
+    // Пауза 1.2 сек, щоб Google Таблиця встигла записати зміни перед оновленням списку
+    setTimeout(() => loadAllFromServer(false), 1200);
   } catch (err) {
     console.warn('Синхронізацію призупинено:', err);
     isSyncing = false;
@@ -584,11 +586,7 @@ function recalcProfit() {
   document.getElementById('profitVal').textContent = (price - materials) + ' грн';
 }
 
-async function loadAllFromServer() {
-  if (!getApiUrl()) {
-    openSettings();
-    return;
-  }
+async function loadAllFromServer(showErrorAlert = false) {
   if (!navigator.onLine) {
     updateNetworkUI();
     return;
@@ -597,17 +595,24 @@ async function loadAllFromServer() {
     await flushQueue();
     return;
   }
+  isSyncing = true;
+  updateNetworkUI();
   try {
-    const res = await apiCall({ action: 'getAll' });
+    const res = await apiGetAll();
     if (res && res.ok) {
       clients = res.clients || [];
       archive = res.archive || [];
       priceList = res.priceList || [];
       saveLocalCache();
       render(document.getElementById('search').value);
+    } else if (showErrorAlert) {
+      alert('Помилка відповіді сервера: ' + (res && res.error ? res.error : 'невідома'));
     }
   } catch (err) {
     console.warn('Робота з локального кешу:', err);
+    if (showErrorAlert) alert(err.message);
+  } finally {
+    isSyncing = false;
     updateNetworkUI();
   }
 }
@@ -615,7 +620,7 @@ async function loadAllFromServer() {
 function loadAll() {
   loadLocalCache();
   render(document.getElementById('search').value);
-  loadAllFromServer();
+  loadAllFromServer(false);
 }
 
 function openForm(id) {
