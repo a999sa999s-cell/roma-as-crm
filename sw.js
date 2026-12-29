@@ -1,4 +1,4 @@
-const CACHE_NAME = 'roma-as-crm-v4';
+const CACHE_NAME = 'roma-as-crm-v5';
 const ASSETS = [
   '/roma-as-crm/',
   '/roma-as-crm/index.html',
